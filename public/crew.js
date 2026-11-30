@@ -156,12 +156,10 @@ function render() {
         el("p", {
           text: "Everyone's wish lists. If you're buying for someone, mark what you're getting so nobody doubles up. They'll never see it.",
         }),
-        recipient && !revealed
-          ? el("p", { text: "Open your sealed orders to mark gifts for your secret person." })
-          : null,
       ),
       3,
     ),
+    bottlePrompt(),
     el(
       "div",
       { class: "lists" },
@@ -171,6 +169,50 @@ function render() {
   ];
   app.replaceChildren(...sections.filter(Boolean));
   firstRender = false;
+}
+
+// Your secret person's claim buttons only show while your bottle is open, so
+// say so right above the lists, and open it from here too.
+function bottlePrompt() {
+  if (!view.recipient) return null;
+  if (!revealed) {
+    return el(
+      "button",
+      { class: "bottle-prompt", type: "button", onclick: openFromPrompt },
+      svg(BOTTLE),
+      el(
+        "span",
+        {},
+        el("strong", { text: "Tap your bottle" }),
+        el("span", { text: "to claim gifts for your secret person" }),
+      ),
+    );
+  }
+  return el(
+    "p",
+    { class: "bottle-open-note" },
+    "Your bottle is open, so you can claim gifts for your secret person below. ",
+    el("button", {
+      class: "link-btn light inline",
+      type: "button",
+      text: "Roll it back up",
+      onclick: () => {
+        revealed = false;
+        revealStore.set(false);
+        render();
+      },
+    }),
+  );
+}
+
+function openFromPrompt() {
+  revealed = true;
+  revealStore.set(true);
+  render();
+  const card = document.querySelector(".lists .tag.recipient")?.closest(".card");
+  if (!card) return;
+  card.scrollIntoView({ behavior: reducedMotion ? "auto" : "smooth", block: "center" });
+  card.classList.add("flash");
 }
 
 function openMyList() {
